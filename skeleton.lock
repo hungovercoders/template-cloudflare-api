@@ -1,7 +1,8 @@
 # The skeleton as last accepted. Checked by `task skeleton:check`; rewritten by `task skeleton:lock`.
 # A change to this file means the skeleton was changed on purpose - review what, and why.
 8117bdb6db21c708fbb50ea9f06aac121130b2c505916d9de7890e76c51f1161  .githooks/pre-push
-c1fddf5d55696c249840f9a0b420d255ca69f6e6156358adfdddde6238ebd495  Taskfile.yml
+643b22c18ca1e1136d5d2b9e2bdc2ac42d0bd12ef2baa3cc5d6171e60e3f8b7e  .github/workflows/ci.yml
+9cc6f6954f0f22036f0db5335a60e802e89f91a0f4e0a146886de77cc55226e5  Taskfile.yml
 0c4571bbbdc936536fa8e73e5a4da91c363d9a9f3be6380c4a9cba711b85d302  Taskfile.yml#data
 c85e95c0bf80bc9c22eaa78b0b94133f81ab256ce73eac69b14ff34165542751  Taskfile.yml#asyncapi
 463275e62673266df56d9f3aecd09a43b8707e8176de54aa1bcdcf0ca887aab6  Taskfile.yml#consume
@@ -36,6 +37,7 @@ e219d1a168e8c43793511ba3b8a5d8f471d6624d4e6f75be714eb6aee39347c5  scripts/compon
 052394d98bc61d9b83e190d5ab07f157ab2bfb2964d4124cb502bad01648bee7  scripts/consume.ts
 aff177fe3dccf065857c040e27325074a3baa4cbcc4bd639f87f83b9e8bf4d21  scripts/contracts.ts
 a371b5bd61975437a8c9e839004eb2ab4f7bfb3c306d69f3b86680ebdfb9451f  scripts/data.ts
+307a2d37dc0c56d414888db6e037c6e62bf170603fae0efc32b7767390d11df6  scripts/deploy.ts
 4aa709a76c7a0f21c8361b970ae5b40c282fcf365085ac38051ef5cc1af6d521  scripts/docs-check.ts
 0707b4a02240603aa1748a618ef95942098623fb5461e0fcfa59fd443888e3dd  scripts/example.ts
 aea7ddfe82658ea58e73110c025f39257d3e5f73d64e3d96e9b2e404cbbe1c4c  scripts/generate.ts

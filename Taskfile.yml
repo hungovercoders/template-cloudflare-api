@@ -627,3 +627,21 @@ tasks:
       - git config core.hooksPath .githooks
     status:
       - test "$(git config core.hooksPath)" = ".githooks"
+
+  # --- Your Cloudflare account (opt-in; see "Deploy" in docs/deploying.md) ---
+
+  deploy:
+    desc: Build and deploy to Cloudflare with Wrangler - creates what the stack is bound to if the account lacks it, applies migrations/, then deploys the Worker (NAME=<stack name>; -- --dry-run says what it would run)
+    deps: [generate]
+    requires:
+      vars: [NAME]
+    cmds:
+      - node scripts/deploy.ts deploy {{.NAME}} {{.CLI_ARGS}}
+
+  destroy:
+    desc: Remove the deployed stack - its Worker, queues and database; the bucket of events kept as data is left (NAME=<stack name>; -- --dry-run says what it would run)
+    deps: [generate]
+    requires:
+      vars: [NAME]
+    cmds:
+      - node scripts/deploy.ts destroy {{.NAME}} {{.CLI_ARGS}}
