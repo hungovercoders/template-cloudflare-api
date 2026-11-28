@@ -31,8 +31,13 @@ tasks:
       NODE_OPTIONS: ''
     cmds:
       - npm ci
+      # What an optional component installs for itself.
+      - node --import tsx scripts/components.ts run install
     sources:
       - package-lock.json
+      - components.json
+      - .components
+      - tools/*/package-lock.json
     generates:
       - node_modules/.package-lock.json
 
@@ -41,6 +46,8 @@ tasks:
     deps: [install]
     cmds:
       - node scripts/generate.ts
+      # What an optional component generates from a contract of its own.
+      - node scripts/components.ts run generate
     sources:
       - specs/contracts/*.yaml
       - wrangler.jsonc
@@ -48,6 +55,7 @@ tasks:
       - scripts/contracts.ts
       - scripts/validators.ts
       - scripts/wrangler-config.ts
+      - tools/**/*.ts
     generates:
       - src/generated/openapi.json
       - src/generated/api.d.ts
@@ -55,6 +63,113 @@ tasks:
       - src/generated/validators.js
       - src/generated/wrangler.json
       - src/generated/worker.d.ts
+
+  skeleton:check:
+    desc: Gate - no skeleton file differs from skeleton.lock; the skeleton is the same for every API
+    deps: [install]
+    cmds:
+      - node scripts/skeleton.ts check
+
+  skeleton:lock:
+    desc: Accept the skeleton as it is now - a deliberate step for a person, after changing the skeleton on purpose
+    deps: [install]
+    cmds:
+      - node scripts/skeleton.ts lock
+
+  docs:check:
+    desc: Gate - AGENTS.md, the skills, the README and the guides are within their line budgets, and their links resolve
+    deps: [install]
+    cmds:
+      - node scripts/docs-check.ts
+
+  example:
+    desc: Make a worked example at a phase - the template with the example's overlays laid over it (examples/<name>/<phase>) - as a repository of its own in .local/examples/<name>-<phase>, to run, change or test there (task example -- beer-catalogue implementation)
+    deps: [install]
+    cmds:
+      - node scripts/example.ts make {{.CLI_ARGS}}
+
+  example:save:
+    desc: Write what a made example adds to the phase below back into its overlay, after changing it in .local/examples/<name>-<phase> (task example:save -- beer-catalogue implementation)
+    deps: [install]
+    cmds:
+      - node scripts/example.ts save {{.CLI_ARGS}}
+
+  example:check:
+    desc: Gate - every example in examples/ has every phase, and each only adds what an API owns - never a skeleton file
+    deps: [install]
+    cmds:
+      - node scripts/example.ts check
+
+  changelog:generate:
+    desc: Write CHANGELOG.md from the history - every change merged into the default branch before this one, newest first, grouped by kind (the template's; an API's branch skips it)
+    deps: [install]
+    cmds:
+      - node scripts/changelog.ts generate
+
+  changelog:check:
+    desc: Gate - CHANGELOG.md is what changelog:generate writes from the history (the template's; an API's branch skips it)
+    deps: [install]
+    cmds:
+      - node scripts/changelog.ts check
+
+  component:list:
+    desc: The template's optional components, and whether this repository has each
+    deps: [install]
+    cmds:
+      - node scripts/components.ts list
+
+  component:remove:
+    desc: Remove an optional component this API does not need - its files, sections, skills and Renovate rules (task component:remove -- <name>); refused while another that needs it remains
+    deps: [install]
+    cmds:
+      - node scripts/components.ts remove {{.CLI_ARGS}}
+
+  component:add:
+    desc: Bring back a removed component, and what it needs, as the template has it now (task component:add -- <name>); no skeleton:lock needed
+    deps: [install]
+    cmds:
+      - node scripts/components.ts add {{.CLI_ARGS}}
+
+  component:acceptance:
+    desc: Gate - what the optional components hold the last feature run to; used by acceptance, against a stack that is already up
+    cmds:
+      - node scripts/components.ts run acceptance
+
+  component:gates:
+    desc: Gate - the gates the optional components still in this repository add to task ci
+    deps: [install]
+    cmds:
+      - node scripts/components.ts run ci
+
+  skills:check:
+    desc: Gate - every skill listed in skills.json is in .claude/skills/, unedited, and at the commit its source is pinned to
+    deps: [install]
+    cmds:
+      - node scripts/skills.ts check
+
+  skills:fetch:
+    desc: Copy the skills listed in skills.json from their sources at the pinned commits - run it when skills:check says a source has moved, and commit the result
+    deps: [install]
+    cmds:
+      - node scripts/skills.ts fetch
+
+  skills:update:
+    desc: Move every skill source to the head of its branch and fetch - what Renovate proposes, done by hand
+    deps: [install]
+    cmds:
+      - node scripts/skills.ts update
+
+  skills:add:
+    desc: Add a skill for this API - one the template offers (task skills:add -- <name>), one from a git repository (-- <name> --repository <url> --path <dir>), or your own (-- <name> --manual)
+    deps: [install]
+    cmds:
+      - node scripts/skills.ts add {{.CLI_ARGS}}
+
+  adopt:
+    desc: Run once, after the first spec - turn a repository created from the template into the API's own (removes template-only files and sections, writes the README)
+    deps: [generate]
+    cmds:
+      - node scripts/adopt.ts
 
   steps:check:
     desc: Gate - every step definition is used by a sentence in the feature files
@@ -72,6 +187,8 @@ tasks:
     deps: [generate]
     cmds:
       - node scripts/scaffold.ts
+      # What an optional component scaffolds from a contract of its own.
+      - node scripts/components.ts run scaffold
 
   spec:check:
     desc: Gate - the contract is valid and every operation is covered by a tagged scenario
@@ -202,7 +319,7 @@ tasks:
     desc: Gate - features, that they reach every documented response, then fuzz - one stack, the built Worker in workerd
     deps: [build]
     cmds:
-      - node local/stack.mjs -- task features:run responses:check contract:fuzz:run
+      - node local/stack.mjs -- task features:run responses:check component:acceptance contract:fuzz:run
 
   features:run:
     desc: The feature files against a stack that is already up (BASE_URL); used by features and acceptance
@@ -237,9 +354,25 @@ tasks:
     cmds:
       - task: build
 
+  resources:
+    desc: List what a stack is made of - the Worker and everything it is bound to, by kind, from its Wrangler config (ENV=local|cloudflare, default local; NAME=<stack name> for a deployed one)
+    deps: [generate]
+    cmds:
+      - node local/resources.ts
+
+  owner:
+    desc: Show whose a stack is - domain, team, service, repo - and what is not yet set in owner.json (NAME=<stack name>)
+    env:
+      NAME: '{{.NAME}}'
+    cmds:
+      - node scripts/owner.ts show
+
   ci:
     desc: Every gate, in order - the definition of done. Red until the contract and features are implemented.
     cmds:
+      - task: skeleton:check
+      - task: docs:check
+      - task: skills:check
       - task: spec:check
       - task: spec:lint
       - task: spec:compat
@@ -250,6 +383,7 @@ tasks:
       - task: typecheck
       - task: steps:check
       - task: infra:validate
+      - task: component:gates
       - task: acceptance
 
   check:

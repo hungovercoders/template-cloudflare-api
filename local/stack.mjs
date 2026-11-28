@@ -11,7 +11,7 @@
 //   node local/stack.mjs -- npx cucumber-js   run the command with BASE_URL set, then stop
 // Every run starts a stack of its own, empty, on ports of its own: `task dev`
 // and `task ci` can run side by side. Nothing here needs a Cloudflare account.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -109,12 +109,19 @@ if (!existsSync(join("dist", "worker.js")) || !existsSync(CONFIG)) {
   process.exit(1);
 }
 
+// Whose the stack is: the owner's to say (owner.json), here as when it is deployed.
+const owner = spawnSync(process.execPath, ["--import", "tsx", "scripts/owner.ts", "vars", "api-local", "--local"], { encoding: "utf8" });
+if (owner.status !== 0) {
+  console.error(owner.stderr.trim() || "could not read owner.json");
+  process.exit(1);
+}
+
 const key = signingKey();
 // What this stack is given that a deployed one is not: who may sign in, and
 // anything set in the shell under the name of a var the config has.
 const config = JSON.parse(readFileSync(CONFIG, "utf8"));
 const fromShell = Object.fromEntries(Object.keys(config.vars ?? {}).filter((name) => process.env[name] !== undefined).map((name) => [name, process.env[name]]));
-const vars = { ...fromShell, JWT_ISSUER: key.issuer, JWT_AUDIENCE: key.audience, JWT_JWKS: JSON.stringify(key.jwks) };
+const vars = { ...fromShell, ...JSON.parse(owner.stdout), JWT_ISSUER: key.issuer, JWT_AUDIENCE: key.audience, JWT_JWKS: JSON.stringify(key.jwks) };
 
 let worker;
 let baseUrl;

@@ -30,6 +30,11 @@ function resource(): Record<string, string> {
   const service = process.env.OTEL_SERVICE_NAME ?? process.env.SERVICE_NAME;
   const entries: [string, string | undefined][] = [
     ["service.name", service],
+    // Whose it is: the owner's domain and team (owner.json), where it is built from, and the stage its name says.
+    ["service.namespace", process.env.OWNER_DOMAIN || undefined],
+    ["service.team", process.env.OWNER_TEAM || undefined],
+    ["service.repository", process.env.REPO || undefined],
+    ["deployment.environment.name", process.env.ENVIRONMENT || undefined],
     ["cloud.provider", process.env.SERVICE_NAME ? "cloudflare" : undefined],
     ["cloud.platform", process.env.SERVICE_NAME ? "cloudflare.workers" : undefined],
     ["faas.name", process.env.SERVICE_NAME],

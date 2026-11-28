@@ -21,6 +21,11 @@
     // The stack's name, on every log line.
     "SERVICE_NAME": "api-local",
     "LOG_LEVEL": "info",
+    // Whose the stack is: owner.json and the git remote, written in when it runs or deploys (scripts/owner.ts).
+    "OWNER_DOMAIN": "",
+    "OWNER_TEAM": "",
+    "REPO": "",
+    "ENVIRONMENT": "",
     // Sign-in: whose tokens are accepted (docs/deploying.md#authentication). Set at deploy.
     "JWT_ISSUER": "",
     "JWT_AUDIENCE": "",

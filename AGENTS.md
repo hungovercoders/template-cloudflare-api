@@ -61,6 +61,7 @@ BDD and contract driven Cloudflare Workers API. `specs/` (`contracts/`, `feature
   gate calls out of date) is made again with the task that gate names. With
   a spec, the repository describes the API, not the template.
 
+<!-- template-only:start - removed by `task adopt` when a repository becomes an API -->
 ## Changing the template itself
 
 This repository is the template. Before changing the skeleton or the
@@ -75,3 +76,4 @@ follow it. The rules that prevent damage, so they are always in view:
 - Write a document only when no gate, generator or task description can
   carry it; give it one reader and one home. Do not raise a `task docs:check`
   budget to fit new text - cut, or ask the user.
+<!-- template-only:end -->

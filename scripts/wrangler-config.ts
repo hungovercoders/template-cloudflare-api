@@ -11,6 +11,7 @@ import { dirname, relative, resolve } from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
 import { parse } from "yaml";
 import { type Contract, contracts } from "./contracts.ts";
+import { ownerVars, repo } from "./owner.ts";
 
 export const LOCAL_NAME = "api-local";
 export const GENERATED = "src/generated/wrangler.json";
@@ -80,11 +81,22 @@ export function write(name = LOCAL_NAME, target = GENERATED, settings: Record<st
   return target;
 }
 
+function owned(name: string): Record<string, string> {
+  try {
+    return ownerVars(name, repo());
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exit(1);
+  }
+}
+
 if (process.argv[1]?.endsWith("wrangler-config.ts")) {
   const [name, target] = process.argv.slice(2);
   if (name && !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(name)) {
     console.error(`"${name}" cannot name a Worker: lower case letters, digits and hyphens, at most 63, starting and ending with a letter or digit`);
     process.exit(1);
   }
-  console.log(`wrote ${write(name, target, name ? process.env : {})}`);
+  // A deployed stack says whose it is, and is not written until the owner has said.
+  const settings = name ? { ...process.env, ...owned(name) } : {};
+  console.log(`wrote ${write(name, target, settings)}`);
 }
