@@ -37,7 +37,8 @@ function withImports(code: string, prefix: string): string {
   return [...lines, body].join("\n");
 }
 
-function compile(options: ConstructorParameters<typeof Ajv2020>[0], schemas: Map<string, Schema>, prefix: string): { code: string; names: Map<string, string> } {
+/** Compile schemas, by key, into the source of a module that exports a validator for each under a name of its own. */
+export function compile(options: ConstructorParameters<typeof Ajv2020>[0], schemas: Map<string, Schema>, prefix: string): { code: string; names: Map<string, string> } {
   const ajv = new Ajv2020({ allErrors: true, strict: false, ...options, code: { source: true, esm: true } });
   (addFormats as unknown as (ajv: Ajv2020) => void)(ajv);
   const names = new Map<string, string>();

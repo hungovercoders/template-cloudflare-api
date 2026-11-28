@@ -16,7 +16,7 @@
 //     the function of that name in src/operations/<operationId>.ts
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import openapiTS, { astToString } from "openapi-typescript";
 import { contracts } from "./contracts.ts";
 import { validatorModules } from "./validators.ts";
@@ -97,5 +97,9 @@ if (types.status !== 0) {
   console.error(`generate: wrangler types failed for ${config}\n${types.stdout}${types.stderr}`);
   process.exit(1);
 }
+// Wrangler also declares each var a member of process.env that is always there. This one program
+// is the Worker and the Node scripts beside it, where they are not: left as Node has it, a string or undefined.
+const declared = "src/generated/worker.d.ts";
+writeFileSync(declared, readFileSync(declared, "utf8").replace(/declare namespace NodeJS \{\n\tinterface ProcessEnv [^\n]*\n\}\n/, ""));
 
 console.log(`generated src/generated/{openapi.json,validators.js,wrangler.json,worker.d.ts,api.d.ts,${files.map(({ major }) => `api.v${major}.d.ts,`).join("")}routes.ts} from ${files.map(({ path }) => path).join(", ") || "no contract"}`);
