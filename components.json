@@ -70,7 +70,6 @@
       ],
       "files": [
         "migrations/0000_publish.sql",
-        "subscribers.json",
         "src/lib/outbox.ts",
         "src/lib/forwarder.ts",
         "scripts/publish.ts",
