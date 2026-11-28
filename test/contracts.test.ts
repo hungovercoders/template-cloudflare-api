@@ -35,9 +35,9 @@ test("an event's message and operations carry its type's version", () => {
 });
 
 test("a data contract major's id and locations carry its major", () => {
-  const good = { id: "beers-events-v1", servers: [{ server: "production", location: "r2://beers-events/events/v1/" }] };
+  const good = { id: "beers-events-v1", servers: [{ server: "production", location: "s3://beers-events/events/v1/" }] };
   expect(datacontractNameProblems(v1("datacontract"), good)).toEqual([]);
-  const bad = { id: "beers-events", servers: [{ server: "production", location: "r2://beers-events/events/" }] };
+  const bad = { id: "beers-events", servers: [{ server: "production", location: "s3://beers-events/events/" }] };
   expect(datacontractNameProblems(v1("datacontract"), bad)).toEqual([expect.stringContaining('id "beers-events" does not end -v1'), expect.stringContaining("does not end /v1/")]);
 });
 

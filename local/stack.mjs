@@ -73,6 +73,28 @@ const actions = {
   "/scheduled": async ({ cron }) => ({ result: await worker.scheduled({ cron }) }),
   // What the Worker has logged since the stack started.
   "/logs": async () => ({ logs: server.getLogs() }),
+  // component:data:start
+  // The bucket the events are kept in: its keys under a prefix, one object, and writing one.
+  "/r2/list": async ({ prefix = "" }, env) => {
+    const keys = [];
+    let cursor;
+    do {
+      const page = await env.DATA.list({ prefix, cursor });
+      keys.push(...page.objects.map((object) => object.key));
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    return { keys };
+  },
+  "/r2/get": async ({ key }, env) => {
+    const object = await env.DATA.get(key);
+    if (!object) throw Object.assign(new Error(`no such object: ${key}`), { status: 404 });
+    return { base64: Buffer.from(await object.arrayBuffer()).toString("base64") };
+  },
+  "/r2/put": async ({ key, base64, contentType }, env) => {
+    await env.DATA.put(key, Buffer.from(base64, "base64"), { httpMetadata: { contentType } });
+    return {};
+  },
+  // component:data:end
   // component:consume:start
   // Put a message on the API's queue, as a sender would: { body }, a value sent as JSON or a string sent as text.
   "/queues/send": async ({ body }, env) => {
@@ -132,7 +154,8 @@ function serveAdmin(env) {
       status = error.status ?? 500;
       body = { error: error.message };
     }
-    response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+    // One request to a connection: a caller that waits between calls must not find the one it kept has gone.
+    response.writeHead(status, { "content-type": "application/json", connection: "close" }).end(JSON.stringify(body));
   });
   return new Promise((resolve) => admin.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${admin.address().port}`)));
 }

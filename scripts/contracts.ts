@@ -151,7 +151,7 @@ export function datacontractNameProblems(contract: Contract, document: DataContr
   const problems: string[] = [];
   if (!document.id?.endsWith(`-v${contract.major}`)) problems.push(`${contract.path}: id "${document.id ?? ""}" does not end -v${contract.major}`);
   for (const server of document.servers ?? []) {
-    if (server.location?.startsWith("r2://") && !server.location.endsWith(`/v${contract.major}/`)) {
+    if (server.location?.startsWith("s3://") && !server.location.endsWith(`/v${contract.major}/`)) {
       problems.push(`${contract.path}: server ${server.server} keeps the data at ${server.location}, which does not end /v${contract.major}/ - each major's data lands under its own prefix`);
     }
   }

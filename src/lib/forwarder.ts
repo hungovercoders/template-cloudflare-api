@@ -39,6 +39,13 @@ export type Dependencies = {
   failed: (seq: number, error: string) => Promise<void>;
 };
 
+/**
+ * Where else every published event goes, before the queues: a component adds
+ * its own (src/worker.ts). One that throws stops the event there, to be tried
+ * again, so an event is never on a queue and missing from a sink.
+ */
+export const sinks: ((event: CloudEvent) => Promise<void>)[] = [];
+
 /** A queue will never take this event, however often it is offered. */
 export class Unpublishable extends Error {}
 
@@ -82,6 +89,7 @@ const defaults: Dependencies = {
   async publish(event) {
     const body = JSON.stringify(event);
     if (new TextEncoder().encode(body).length > LARGEST) throw new Unpublishable(`the event is larger than a queue takes (${LARGEST} bytes)`);
+    for (const sink of sinks) await sink(event);
     for (const queue of queues()) await queue.send(event, { contentType: "json" });
   },
   async published(seq) {

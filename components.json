@@ -87,6 +87,43 @@
           "publish:check"
         ]
       }
+    },
+    "data": {
+      "title": "Events as data: every published event is kept in R2, under an ODCS data contract (specs/contracts/datacontract.yaml) that says where and for how long, and tests the data",
+      "needs": [
+        "publish"
+      ],
+      "files": [
+        "scripts/data.ts",
+        "local/data.ts",
+        "rules/datacontract.yaml",
+        "test/data.test.ts",
+        "docs/data.md",
+        ".claude/skills/write-spec/data.md",
+        ".claude/skills/implement-api/data.md",
+        "src/lib/data.ts",
+        "src/lib/compactor.ts",
+        "test/compactor.test.ts",
+        "test/data-store.test.ts"
+      ],
+      "gates": {
+        "generate": [
+          "data:layout"
+        ],
+        "spec": [
+          "data:lint",
+          "data:check",
+          "data:compat"
+        ],
+        "ci": [
+          "data:lint",
+          "data:check",
+          "data:compat"
+        ],
+        "acceptance": [
+          "data:test"
+        ]
+      }
     }
   }
 }
