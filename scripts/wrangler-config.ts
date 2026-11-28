@@ -3,10 +3,10 @@
 // chosen by hand twice:
 //   - the stack's name names the Worker and everything it is bound to
 //   - a major's `x-rate-limit` is a rate limiting binding, RATE_LIMIT_V<N>
-//   - what a component adds from a contract of its own (scripts/components.ts)
+//   - each subscriber's queue in subscribers.json is one more the events go to
 //   node scripts/wrangler-config.ts                 src/generated/wrangler.json, the local stack's (task generate)
 //   node scripts/wrangler-config.ts <name> <file>   a deployed stack's (task deploy)
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { parse as parseJsonc } from "jsonc-parser";
 import { parse } from "yaml";
@@ -15,6 +15,7 @@ import { ownerVars, repo } from "./owner.ts";
 
 export const LOCAL_NAME = "api-local";
 export const GENERATED = "src/generated/wrangler.json";
+export const SUBSCRIBERS = "subscribers.json";
 
 type RateLimitBinding = { name: string; namespace_id: string; simple: { limit: number; period: number } };
 export type WranglerConfig = {
@@ -23,8 +24,17 @@ export type WranglerConfig = {
   vars: Record<string, string>;
   d1_databases: { binding: string; database_name: string; database_id?: string; migrations_dir: string }[];
   ratelimits?: RateLimitBinding[];
+  queues?: { producers?: Record<string, unknown>[]; consumers?: Record<string, unknown>[] };
   [key: string]: unknown;
 };
+
+/** Everything the stack is bound to is named after it: api-local-messages is <name>-messages. */
+const NAMES = ["queue", "dead_letter_queue", "bucket_name"];
+function named(value: unknown, name: string): unknown {
+  if (Array.isArray(value)) return value.map((item) => named(item, name));
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, NAMES.includes(key) && typeof inner === "string" ? inner.replace(new RegExp(`^${LOCAL_NAME}`), name) : named(inner, name)]));
+}
 
 type Limited = { "x-rate-limit"?: { requests?: number; period_seconds?: number } };
 
@@ -49,15 +59,15 @@ export function rateLimits(name: string, majors: { major: number; document: Limi
 }
 
 /** The config for the stack called `name`, to be written to `target`: paths are made relative to where it will be. */
-export function configFor(name: string, target: string, skeleton: WranglerConfig, majors: { major: number; document: Limited }[], settings: Record<string, string | undefined> = {}): WranglerConfig {
+export function configFor(name: string, target: string, skeleton: WranglerConfig, majors: { major: number; document: Limited }[], settings: Record<string, string | undefined> = {}, subscribers: string[] = []): WranglerConfig {
   const from = (path: string) => relative(dirname(resolve(target)), resolve(path));
   const limits = rateLimits(name, majors);
   const vars: Record<string, string> = { ...skeleton.vars, SERVICE_NAME: name };
   // The deployment's own settings: any var the skeleton has, given in the environment under its name.
   for (const key of Object.keys(skeleton.vars)) if (settings[key] !== undefined && key !== "SERVICE_NAME") vars[key] = settings[key]!;
   const { $schema: _, ...rest } = skeleton;
-  return {
-    ...rest,
+  const config: WranglerConfig = {
+    ...(named(rest, name) as typeof rest),
     name,
     main: from(skeleton.main),
     vars,
@@ -68,14 +78,23 @@ export function configFor(name: string, target: string, skeleton: WranglerConfig
     })),
     ...(limits.length > 0 ? { ratelimits: limits } : {}),
   };
+  // Locally a scenario should not wait as long as production would make a message wait:
+  // a batch is handed over, and a failed message offered again, in a second.
+  // Each subscriber's queue is one more the forwarder sends every event to (src/lib/forwarder.ts).
+  const publishes = config.queues?.producers?.some((producer) => producer.binding === "EVENTS");
+  if (publishes) config.queues!.producers!.push(...subscribers.map((queue, at) => ({ binding: `EVENTS_${at + 1}`, queue })));
+  if (name === LOCAL_NAME) for (const consumer of config.queues?.consumers ?? []) Object.assign(consumer, { max_batch_timeout: 1, ...("retry_delay" in consumer ? { retry_delay: 1 } : {}) });
+  return config;
 }
 
 const read = (contract: Contract) => ({ major: contract.major, document: (parse(readFileSync(contract.path, "utf8")) ?? {}) as Limited });
 
 /** Write the config for a stack, and say where. */
 export function write(name = LOCAL_NAME, target = GENERATED, settings: Record<string, string | undefined> = {}): string {
-  const skeleton = parseJsonc(readFileSync("wrangler.jsonc", "utf8")) as WranglerConfig;
-  const config = configFor(name, target, skeleton, contracts("openapi").map(read), settings);
+  const skeleton = parseJsonc(readFileSync("wrangler.jsonc", "utf8"), [], { allowTrailingComma: true }) as WranglerConfig;
+  // Queues of other services that are to be sent every event this API publishes: theirs, named as they are.
+  const subscribers = existsSync(SUBSCRIBERS) ? ((JSON.parse(readFileSync(SUBSCRIBERS, "utf8")) as { queues?: string[] }).queues ?? []) : [];
+  const config = configFor(name, target, skeleton, contracts("openapi").map(read), settings, subscribers);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, JSON.stringify(config, null, 2) + "\n");
   return target;

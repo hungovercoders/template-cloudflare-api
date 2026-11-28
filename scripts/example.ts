@@ -63,7 +63,7 @@ export function skeletonFiles(root = "."): Set<string> {
 
 // What an API owns at each phase, and so all an overlay may hold (AGENTS.md: the business logic the specs describe).
 const OWNS: Record<Phase, RegExp> = {
-  spec: /^(specs\/.+|README\.md|\.stage|\.spectral\.yaml|http\/contract\.http|messages\/.+|owner\.json)$/,
+  spec: /^(specs\/.+|README\.md|\.stage|\.spectral\.yaml|http\/contract\.http|messages\/.+|owner\.json|subscribers\.json)$/,
   implementation: /^(README\.md|\.stage|src\/(operations|domain|store|consumers)\/.+|migrations\/(?!0000_|README\.md$).+\.sql|steps\/.+|test\/.+)$/,
 };
 

@@ -69,9 +69,53 @@ const actions = {
     if (results.length > 0) await env.DB.batch([env.DB.prepare("pragma defer_foreign_keys = on"), ...results.map(({ name }) => env.DB.prepare(`delete from "${name}"`))]);
     return { tables: results.map(({ name }) => name) };
   },
+  // Run what the schedule runs, now: { cron }, one of the Worker's triggers. Nothing fires by itself locally.
+  "/scheduled": async ({ cron }) => ({ result: await worker.scheduled({ cron }) }),
   // What the Worker has logged since the stack started.
   "/logs": async () => ({ logs: server.getLogs() }),
+  // component:consume:start
+  // Put a message on the API's queue, as a sender would: { body }, a value sent as JSON or a string sent as text.
+  "/queues/send": async ({ body }, env) => {
+    await send(env, body);
+    return {};
+  },
+  // How many messages were sent, and how many the consumer has finished with:
+  // each message is logged once when it is handled, a duplicate, or put aside.
+  "/queues/settled": async () => ({ sent, dealt_with: outcomes(["handled", "duplicate", "dead_lettered"]) }),
+  // Send every message that was put aside to the queue again.
+  "/queues/redrive": async (_, env) => {
+    const { results } = await env.DB.prepare("select id, body from dead_letters order by id").all();
+    for (const { id, body } of results) {
+      let value = body;
+      try {
+        value = JSON.parse(body);
+      } catch {}
+      await send(env, value);
+      await env.DB.prepare("delete from dead_letters where id = ?").bind(id).run();
+    }
+    return { redriven: results.length };
+  },
+  // component:consume:end
 };
+
+/** The lines of the Worker's log that are a record of its own (src/lib/log.ts), read. */
+function records() {
+  return server.getLogs().flatMap(({ message }) => {
+    try {
+      return message.startsWith("{") ? [JSON.parse(message)] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+// component:consume:start
+let sent = 0;
+async function send(env, body) {
+  await env.MESSAGES.send(body, { contentType: typeof body === "string" ? "text" : "json" });
+  sent++;
+}
+const outcomes = (final) => records().filter((line) => line.Body === "message" && final.includes(line.Attributes?.outcome)).length;
+// component:consume:end
 
 /** Serve the actions on a port of this run's own, to this machine only. */
 function serveAdmin(env) {

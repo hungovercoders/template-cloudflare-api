@@ -5,7 +5,7 @@ import { parse } from "jsonc-parser";
 import { expect, test } from "vitest";
 import { configFor, namespaceId, rateLimits, type WranglerConfig } from "../scripts/wrangler-config.ts";
 
-const skeleton = parse(readFileSync("wrangler.jsonc", "utf8")) as WranglerConfig;
+const skeleton = parse(readFileSync("wrangler.jsonc", "utf8"), [], { allowTrailingComma: true }) as WranglerConfig;
 const limited = (requests: number, period_seconds: number) => ({ "x-rate-limit": { requests, period_seconds } });
 
 test("the stack's name names the Worker, its database and its logs", () => {
@@ -42,4 +42,22 @@ test("a deployment's settings are the skeleton's vars, given under their own nam
   expect(config.vars.JWT_ISSUER).toBe("https://issuer.example/");
   expect(config.vars.SERVICE_NAME).toBe("beers-prod");
   expect(config.vars).not.toHaveProperty("HOME");
+});
+
+test("everything the stack is bound to is named after it, and only locally is a message hurried", () => {
+  const queued = { ...skeleton, queues: { producers: [{ binding: "MESSAGES", queue: "api-local-messages" }], consumers: [{ queue: "api-local-messages", max_batch_timeout: 5, retry_delay: 30, dead_letter_queue: "api-local-messages-dlq" }] } };
+  const deployed = configFor("beers-prod", "x/wrangler.json", queued, []);
+  expect(deployed.queues).toEqual({ producers: [{ binding: "MESSAGES", queue: "beers-prod-messages" }], consumers: [{ queue: "beers-prod-messages", max_batch_timeout: 5, retry_delay: 30, dead_letter_queue: "beers-prod-messages-dlq" }] });
+  expect(configFor("api-local", "x/wrangler.json", queued, []).queues!.consumers![0]).toMatchObject({ queue: "api-local-messages", max_batch_timeout: 1, retry_delay: 1 });
+});
+
+test("each subscriber's queue is one more the events go to, named as its owner named it", () => {
+  const publishing = { ...skeleton, queues: { producers: [{ binding: "EVENTS", queue: "api-local-events" }] } };
+  expect(configFor("beers-prod", "x/wrangler.json", publishing, [], {}, ["billing-beer-events", "search-indexer"]).queues!.producers).toEqual([
+    { binding: "EVENTS", queue: "beers-prod-events" },
+    { binding: "EVENTS_1", queue: "billing-beer-events" },
+    { binding: "EVENTS_2", queue: "search-indexer" },
+  ]);
+  // An API that publishes nothing has nobody to send to.
+  expect(configFor("beers-prod", "x/wrangler.json", { ...skeleton, queues: { producers: [] } }, [], {}, ["billing-beer-events"]).queues!.producers).toEqual([]);
 });
