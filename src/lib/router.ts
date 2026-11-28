@@ -5,6 +5,7 @@ import type { operations } from "../generated/api.d.ts";
 import { type Caller, callerOf, NotSignedIn, scopesOf } from "./auth.ts";
 import { matchRoute, methodsFor, type Operation, validateRequest } from "./contract.ts";
 import { createLogger, type Logger } from "./log.ts";
+import { record } from "./metrics.ts";
 import { HttpProblem, problem, type Result } from "./problem.ts";
 import { withTrace } from "./trace.ts";
 
@@ -66,7 +67,10 @@ export function createFetch(routes: Routes): ExportedHandlerFetchHandler<Env> {
       }
       // Every answer from an operation says which version of which contract produced it.
       const apiVersion = match?.operation.version;
-      log.info("request", { status: result.status, duration_ms: Date.now() - started, api_version: apiVersion });
+      const duration = Date.now() - started;
+      log.info("request", { status: result.status, duration_ms: duration, api_version: apiVersion });
+      // What the SLOs are measured from: only requests the contract has an operation for.
+      if (match) record(match.operation.operationId, result.status, duration);
       const headers = new Headers(result.headers);
       if (apiVersion !== undefined && !headers.has("api-version")) headers.set("api-version", apiVersion);
       for (const [name, value] of Object.entries(cors)) headers.set(name, value);

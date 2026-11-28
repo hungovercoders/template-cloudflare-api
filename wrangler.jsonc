@@ -41,6 +41,8 @@
   // The schedule: each cron is handed to what asked for it (src/worker.ts).
   "triggers": {
     "crons": [
+      // Every five minutes the Worker asks whether it is keeping its SLOs, and says if not (src/lib/alerts.ts).
+      "*/5 * * * *",
       // component:publish:start
       // Every minute the forwarder sends any event still waiting in the outbox.
       "* * * * *",
@@ -55,6 +57,8 @@
     // The stack's name, on every log line.
     "SERVICE_NAME": "api-local",
     "LOG_LEVEL": "info",
+    // How often an isolate writes the request counts it has gathered, in seconds (src/lib/metrics.ts).
+    "METRICS_FLUSH_SECONDS": "10",
     // Whose the stack is: owner.json and the git remote, written in when it runs or deploys (scripts/owner.ts).
     "OWNER_DOMAIN": "",
     "OWNER_TEAM": "",

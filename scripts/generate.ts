@@ -19,6 +19,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import openapiTS, { astToString } from "openapi-typescript";
 import { contracts } from "./contracts.ts";
+import { shapes } from "./slo.ts";
 import { validatorModules } from "./validators.ts";
 import { write as writeWranglerConfig } from "./wrangler-config.ts";
 
@@ -89,6 +90,9 @@ writeFileSync(
 
 for (const [name, code] of Object.entries(validatorModules(document))) writeFileSync(`src/generated/${name}`, code);
 writeFileSync("src/generated/validators.d.ts", 'export declare const validators: Record<string, ((value: unknown) => boolean) & { errors?: { instancePath: string; message?: string }[] | null }>;\n');
+
+// What the API is held to: each SLO in specs/slos, as the Worker measures it.
+writeFileSync("src/generated/slos.json", JSON.stringify(shapes(), null, 2) + "\n");
 
 // The Worker's own types follow from its config: its bindings and vars as Env, and the runtime it runs on.
 const config = writeWranglerConfig();

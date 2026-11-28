@@ -223,3 +223,9 @@ export function createConsumer(consumers: Consumers, given: Partial<Dependencies
     }
   };
 }
+
+/** For the alerts (src/lib/alerts.ts): messages have been put aside and nobody has dealt with them. */
+export async function deadLetterCheck(): Promise<{ name: string; detail: string }[]> {
+  const row = await db().prepare("select count(*) as count, min(at) as oldest from dead_letters").first<{ count: number; oldest: string | null }>();
+  return row && row.count > 0 ? [{ name: "dead-letters", detail: `${row.count} messages have been put aside, the oldest at ${row.oldest}` }] : [];
+}

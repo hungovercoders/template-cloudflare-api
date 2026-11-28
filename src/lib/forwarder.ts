@@ -168,3 +168,16 @@ export function createForwarder(given: Partial<Dependencies> = {}) {
 export async function forgetPublished(days = Number(process.env.EVENT_LOG_DAYS ?? 7)): Promise<void> {
   await db().prepare("delete from outbox where published_at is not null and published_at < ?").bind(new Date(Date.now() - days * 86_400_000).toISOString()).run();
 }
+
+/** For the alerts (src/lib/alerts.ts): events that have waited over five minutes to be published, and events set aside. */
+export async function outboxCheck(): Promise<{ name: string; detail: string }[]> {
+  const late = new Date(Date.now() - 5 * 60_000).toISOString();
+  const row = await db()
+    .prepare("select sum(published_at is null and set_aside_at is null and written_at < ?) as waiting, sum(set_aside_at is not null) as aside, max(last_error) as error from outbox")
+    .bind(late)
+    .first<{ waiting: number | null; aside: number | null; error: string | null }>();
+  return [
+    ...(row?.waiting ? [{ name: "outbox-age", detail: `${row.waiting} events have waited over five minutes to be published${row.error ? `: ${row.error}` : ""}` }] : []),
+    ...(row?.aside ? [{ name: "events-unpublished", detail: `${row.aside} events could not be published and were set aside` }] : []),
+  ];
+}

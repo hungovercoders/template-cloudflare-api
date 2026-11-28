@@ -12,6 +12,7 @@
 //
 // The files name no stack: an SLO is measured for the stack it is deployed in.
 //   node scripts/slo.ts check
+// `task generate` writes them, as their shapes, to src/generated/slos.json for the Worker to hold itself to.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -168,6 +169,18 @@ function operationIds(): string[] {
       ),
     );
   });
+}
+
+/** The SLOs as the Worker reads them (src/lib/alerts.ts): each one's shape. A file that is all comments is not one yet. */
+export function shapes(): Shape[] {
+  if (!existsSync(DIR)) return [];
+  return readdirSync(DIR)
+    .filter((name) => /\.ya?ml$/.test(name))
+    .sort()
+    .map((name) => parse(readFileSync(`${DIR}/${name}`, "utf8")) as Slo | null)
+    .filter((slo): slo is Slo => slo != null)
+    .map(shapeOf)
+    .filter((shape): shape is Shape => typeof shape !== "string");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

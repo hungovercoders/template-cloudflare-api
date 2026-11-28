@@ -83,6 +83,9 @@ export function configFor(name: string, target: string, skeleton: WranglerConfig
   };
   // Locally a scenario should not wait as long as production would make a message wait:
   // a batch is handed over, and a failed message offered again, in a second.
+  // What a request may cost: CPU_MS_LIMIT (10000) cuts a runaway one off. 0 leaves it off, as the free plan needs.
+  const cpu = Number(settings.CPU_MS_LIMIT ?? 10_000);
+  if (name !== LOCAL_NAME && cpu > 0) config.limits = { cpu_ms: cpu };
   // Each subscriber's queue is one more the forwarder sends every event to (src/lib/forwarder.ts).
   const publishes = config.queues?.producers?.some((producer) => producer.binding === "EVENTS");
   if (publishes) config.queues!.producers!.push(...subscribers.map((queue, at) => ({ binding: `EVENTS_${at + 1}`, queue })));

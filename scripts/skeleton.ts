@@ -54,6 +54,9 @@ const SKELETON = [
   "test/resources.test.ts",
   "test/example.test.ts",
   "test/wrangler-config.test.ts",
+  "test/alerts.test.ts",
+  "test/data-store.test.ts",
+  "test/stubs/",
   "docs/data.md",
   // The template's own skills. Skills copied from elsewhere are held by
   // `task skills:check` instead, so adding or updating one is not a skeleton change.
