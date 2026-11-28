@@ -26,15 +26,22 @@ function parameterSchema(parameters: Parameter[], where: "path" | "query"): Sche
   };
 }
 
-/** Ajv writes CommonJS requires even into an ES module; a Worker and Node both need imports. */
+/**
+ * Ajv writes CommonJS requires even into an ES module; a Worker and Node both
+ * need imports. What an import of a CommonJS module is differs between what
+ * loads it - Node, Wrangler's bundler, the unit tests' - so each is unwrapped
+ * to the module's own exports, whichever way it arrived.
+ */
 function withImports(code: string, prefix: string): string {
   const imports = new Map<string, string>();
   const body = code.replace(/require\("([^"]+)"\)/g, (_, path: string) => {
     if (!imports.has(path)) imports.set(path, `${prefix}_import${imports.size}`);
     return imports.get(path)!;
   });
-  const lines = [...imports].map(([path, name]) => `import ${name} from "${/\.[cm]?js$/.test(path) ? path : `${path}.js`}";`);
-  return [...lines, body].join("\n");
+  if (imports.size === 0) return body;
+  const unwrap = `const ${prefix}_exports = (ns) => (ns.default && ns.default.__esModule ? ns.default : ns.__esModule || ns.default === undefined || typeof ns.default === "function" ? ns : ns.default);`;
+  const lines = [...imports].flatMap(([path, name]) => [`import * as ${name}_ns from "${/\.[cm]?js$/.test(path) ? path : `${path}.js`}";`, `const ${name} = ${prefix}_exports(${name}_ns);`]);
+  return [lines.filter((line) => line.startsWith("import")).join("\n"), unwrap, lines.filter((line) => line.startsWith("const")).join("\n"), body].join("\n");
 }
 
 /** Compile schemas, by key, into the source of a module that exports a validator for each under a name of its own. */
