@@ -24,4 +24,5 @@ Every change merged into the template's default branch, newest first. Written by
 
 ### Documentation
 
+- the changelog, written from the history up to ba9ada4
 - the changelog, written from the history
