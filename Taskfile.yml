@@ -370,6 +370,11 @@ tasks:
     cmds:
       - node scripts/skills.ts check
 
+  standard:check:
+    desc: Gate - conformance.json maps every requirement of the hungovercoders API standard to a gate task ci runs, or to a waiver that says why (the api-standard skill)
+    cmds:
+      - uv run --no-project --quiet python .claude/skills/api-standard/scripts/check_conformance.py .
+
   skills:fetch:
     desc: Copy the skills listed in skills.json from their sources at the pinned commits - run it when skills:check says a source has moved, and commit the result
     deps: [install]
@@ -596,6 +601,7 @@ tasks:
       - task: skeleton:check
       - task: docs:check
       - task: skills:check
+      - task: standard:check
       - task: spec:check
       - task: spec:lint
       - task: spec:compat

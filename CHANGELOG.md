@@ -21,3 +21,8 @@ Every change merged into the template's default branch, newest first. Written by
 
 - subscribers.json is the owner's, not a file of the publish component
 - the generated validators load the same under Node, Wrangler and the unit tests
+
+### Documentation
+
+- the changelog, written from the history up to ba9ada4
+- the changelog, written from the history
