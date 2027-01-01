@@ -38,7 +38,8 @@ const fetch = createFetch({
   list_things_v0: async () => {
     throw new Error(secret);
   },
-});
+  // The stand-in's operations are not the generated contract's, whatever spec this repository has.
+} as never);
 const ctx = { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext;
 const call = (path: string, init: RequestInit = {}, env: Record<string, string> = {}) =>
   fetch(new Request(`https://api.example${path}`, init) as never, env as never, ctx);
