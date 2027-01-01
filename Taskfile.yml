@@ -400,7 +400,7 @@ tasks:
       - node scripts/adopt.ts
 
   steps:check:
-    desc: Gate - every step definition is used by a sentence in the feature files
+    desc: Gate - every step definition is used by a sentence in the feature files, and none imports src/, the store or local/
     deps: [generate]
     cmds:
       - node scripts/steps-check.ts

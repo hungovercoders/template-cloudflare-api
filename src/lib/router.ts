@@ -73,6 +73,8 @@ export function createFetch(routes: Routes): ExportedHandlerFetchHandler<Env> {
       if (match) record(match.operation.operationId, result.status, duration);
       const headers = new Headers(result.headers);
       if (apiVersion !== undefined && !headers.has("api-version")) headers.set("api-version", apiVersion);
+      // No browser guesses a body's type from its bytes: every answer is what its content-type says.
+      headers.set("x-content-type-options", "nosniff");
       for (const [name, value] of Object.entries(cors)) headers.set(name, value);
       return new Response(result.body, { status: result.status, headers });
     });

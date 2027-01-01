@@ -331,11 +331,13 @@ Then(/^"([^"]*)" has (\d+) ratings? averaging ([\d.]+)$/, async function (this: 
 
 // --- Who is calling ---------------------------------------------------------------
 
-const STAFF = "staff-member";
-
 // The sentences say "staff ..." throughout, so scenarios run signed in as staff
-// unless a step says otherwise.
+// unless a step says otherwise: a member of staff of their own for each
+// scenario, as the rate limit counts each caller's calls, and scenarios that
+// follow one another closely would otherwise share one count.
+let STAFF = "staff-member";
 Before(function (this: ApiWorld) {
+  STAFF = `staff-member-${randomUUID()}`;
   this.caller = STAFF;
 });
 
